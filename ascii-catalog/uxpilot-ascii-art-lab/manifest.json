@@ -1,0 +1,1333 @@
+{
+  "id": "09-dither-ascii-maker",
+  "version": "0.4.1",
+  "publicSlug": "09-dither-ascii-maker",
+  "previewIds": [
+    "compare",
+    "result",
+    "hero",
+    "workspace",
+    "player",
+    "mobile",
+    "article",
+    "signup",
+    "split",
+    "profile",
+    "campaign",
+    "feature",
+    "welcome",
+    "case"
+  ],
+  "capabilities": {
+    "animated": true,
+    "playback": true,
+    "seek": true,
+    "formats": [
+      "txt",
+      "html",
+      "svg",
+      "json",
+      "prompt",
+      "png"
+    ],
+    "exportScales": [
+      1,
+      2,
+      3
+    ]
+  },
+  "settingsSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "look": {
+        "type": "string"
+      },
+      "mode": {
+        "type": "string",
+        "enum": [
+          "dither",
+          "ascii",
+          "shapes",
+          "art"
+        ]
+      },
+      "view": {
+        "type": "string"
+      },
+      "sample": {
+        "type": "string"
+      },
+      "source": {
+        "type": "string"
+      },
+      "crop": {
+        "type": "string",
+        "enum": [
+          "orig",
+          "sq",
+          "portrait",
+          "landscape",
+          "wide",
+          "story"
+        ]
+      },
+      "cropX": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "cropY": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "cut": {
+        "type": "number"
+      },
+      "compared": {
+        "type": "boolean"
+      },
+      "bright": {
+        "type": "number",
+        "minimum": -50,
+        "maximum": 50
+      },
+      "con": {
+        "type": "number",
+        "minimum": -50,
+        "maximum": 60
+      },
+      "gamma": {
+        "type": "number",
+        "minimum": 40,
+        "maximum": 250
+      },
+      "sat": {
+        "type": "number",
+        "minimum": -100,
+        "maximum": 100
+      },
+      "blur": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "sharpen": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "invert": {
+        "type": "boolean"
+      },
+      "algo": {
+        "type": "string",
+        "enum": [
+          "fs",
+          "atkinson",
+          "jjn",
+          "stucki",
+          "burkes",
+          "sierra",
+          "sierralite",
+          "bayer2",
+          "bayer4",
+          "bayer8",
+          "blue",
+          "halftone",
+          "random",
+          "threshold"
+        ]
+      },
+      "px": {
+        "type": "number",
+        "minimum": 1,
+        "maximum": 12
+      },
+      "strength": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "serp": {
+        "type": "boolean"
+      },
+      "pal": {
+        "type": "string",
+        "enum": [
+          "1bit",
+          "mono",
+          "duotone",
+          "gray",
+          "original",
+          "gameboy",
+          "sepia",
+          "terminal",
+          "blueprint",
+          "cga",
+          "pico8",
+          "riso",
+          "neon"
+        ]
+      },
+      "levels": {
+        "type": "number",
+        "minimum": 2,
+        "maximum": 8
+      },
+      "ink": {
+        "type": "string"
+      },
+      "paper": {
+        "type": "string"
+      },
+      "charset": {
+        "type": "string",
+        "enum": [
+          "standard",
+          "detailed",
+          "blocks",
+          "minimal",
+          "binary",
+          "braille",
+          "matrix",
+          "custom"
+        ]
+      },
+      "custom": {
+        "type": "string"
+      },
+      "csize": {
+        "type": "number",
+        "minimum": 5,
+        "maximum": 24
+      },
+      "aspect": {
+        "type": "number",
+        "minimum": 40,
+        "maximum": 100
+      },
+      "edges": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "weight": {
+        "type": "string",
+        "enum": [
+          "400",
+          "600",
+          "800"
+        ]
+      },
+      "acolor": {
+        "type": "string",
+        "enum": [
+          "mono",
+          "original"
+        ]
+      },
+      "aFg": {
+        "type": "string"
+      },
+      "aBg": {
+        "type": "string"
+      },
+      "shape": {
+        "type": "string",
+        "enum": [
+          "pixel",
+          "dots",
+          "squares",
+          "lines",
+          "cross",
+          "diamond"
+        ]
+      },
+      "cell": {
+        "type": "number",
+        "minimum": 4,
+        "maximum": 28
+      },
+      "gap": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 60
+      },
+      "scolor": {
+        "type": "string",
+        "enum": [
+          "mono",
+          "original"
+        ]
+      },
+      "scan": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "bloom": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "chroma": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "vig": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "grain": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "anim": {
+        "type": "string"
+      },
+      "speed": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "$playback": {
+        "type": "object"
+      },
+      "frameFit": {
+        "type": "string",
+        "enum": [
+          "contain",
+          "cover"
+        ]
+      },
+      "art": {
+        "type": "string",
+        "enum": [
+          "characters",
+          "blocks",
+          "mixed",
+          "lines",
+          "diagonal",
+          "cross",
+          "diamond",
+          "braille",
+          "dots",
+          "pixel",
+          "mosaic",
+          "bricks",
+          "voxel",
+          "disco",
+          "bulb-grid",
+          "print-screen",
+          "ink-lines",
+          "heat-map",
+          "sorted-bands",
+          "broken-video",
+          "glass-panels",
+          "triangle-mesh",
+          "contour-lines",
+          "light-grid",
+          "refracted-glass",
+          "ink-poster"
+        ]
+      },
+      "artCell": {
+        "type": "number",
+        "minimum": 4,
+        "maximum": 48
+      },
+      "artCoverage": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "artDark": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "artContrast": {
+        "type": "number",
+        "minimum": -100,
+        "maximum": 200
+      },
+      "artBright": {
+        "type": "number",
+        "minimum": -100,
+        "maximum": 100
+      },
+      "artOpacity": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "artBlend": {
+        "type": "string",
+        "enum": [
+          "auto",
+          "source-over",
+          "overlay",
+          "color-dodge",
+          "screen",
+          "lighter"
+        ]
+      },
+      "artBackdrop": {
+        "type": "string",
+        "enum": [
+          "blur",
+          "photo",
+          "black",
+          "none"
+        ]
+      },
+      "artBlur": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 40
+      },
+      "artBackdropOpacity": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "artTile": {
+        "type": "string",
+        "enum": [
+          "square",
+          "wide",
+          "tall"
+        ]
+      },
+      "artUniformity": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "artSeed": {
+        "type": "number"
+      },
+      "artGlow": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "artSplit": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 10
+      },
+      "artBloomThreshold": {
+        "type": "number"
+      },
+      "artTint": {
+        "type": "string"
+      },
+      "artTintAmount": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "artTintBlend": {
+        "type": "string",
+        "enum": [
+          "soft-light",
+          "overlay",
+          "multiply",
+          "screen",
+          "color"
+        ]
+      },
+      "artInk": {
+        "type": "string",
+        "enum": [
+          "signature",
+          "photo",
+          "tint"
+        ]
+      },
+      "artAngle": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 360
+      },
+      "artStrength": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "crt": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "glitch": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "animate": {
+        "type": "boolean"
+      },
+      "amount": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100
+      }
+    }
+  },
+  "defaults": {
+    "look": "neonglyphs",
+    "mode": "art",
+    "view": "compare",
+    "sample": "still",
+    "source": "sample",
+    "crop": "orig",
+    "cropX": 50,
+    "cropY": 50,
+    "cut": 40,
+    "compared": false,
+    "bright": 0,
+    "con": 15,
+    "gamma": 100,
+    "sat": 0,
+    "blur": 0,
+    "sharpen": 0,
+    "invert": false,
+    "algo": "atkinson",
+    "px": 2,
+    "strength": 100,
+    "serp": true,
+    "pal": "1bit",
+    "levels": 2,
+    "ink": "#111111",
+    "paper": "#F4F1EA",
+    "charset": "standard",
+    "custom": ".:uxpilot@",
+    "csize": 10,
+    "aspect": 60,
+    "edges": 0,
+    "weight": "600",
+    "acolor": "mono",
+    "aFg": "#E9E4FF",
+    "aBg": "#130537",
+    "shape": "dots",
+    "cell": 10,
+    "gap": 10,
+    "scolor": "mono",
+    "scan": 0,
+    "bloom": 35,
+    "chroma": 0,
+    "vig": 0,
+    "grain": 0,
+    "anim": "none",
+    "speed": 40,
+    "$playback": {
+      "playing": false,
+      "time": 0
+    },
+    "frameFit": "contain",
+    "art": "characters",
+    "artCell": 16,
+    "artCoverage": 100,
+    "artDark": 32,
+    "artContrast": 96,
+    "artBright": 0,
+    "artOpacity": 100,
+    "artBlend": "auto",
+    "artBackdrop": "black",
+    "artBlur": 7,
+    "artBackdropOpacity": 100,
+    "artTile": "square",
+    "artUniformity": 76,
+    "artSeed": 1,
+    "artGlow": 70,
+    "artSplit": 0,
+    "artBloomThreshold": 62,
+    "artTint": "#FF5A1F",
+    "artTintAmount": 0,
+    "artTintBlend": "soft-light",
+    "artInk": "signature",
+    "artAngle": 0,
+    "artStrength": 50,
+    "crt": 0,
+    "glitch": 0,
+    "animate": true,
+    "amount": 50
+  },
+  "presets": [
+    {
+      "id": "neonglyphs",
+      "label": "Neon glyphs",
+      "settings": {
+        "mode": "art",
+        "art": "characters",
+        "artCell": 16,
+        "artGlow": 70,
+        "artBackdrop": "black",
+        "bloom": 35
+      }
+    },
+    {
+      "id": "neonascii",
+      "label": "Neon ASCII",
+      "settings": {
+        "mode": "ascii",
+        "art": "characters",
+        "artCell": 12,
+        "artGlow": 0,
+        "artBackdrop": "blur",
+        "bloom": 45,
+        "charset": "detailed",
+        "csize": 8,
+        "acolor": "original",
+        "aBg": "#07070F",
+        "sat": 40
+      }
+    },
+    {
+      "id": "matrix",
+      "label": "Matrix rain",
+      "settings": {
+        "mode": "ascii",
+        "art": "characters",
+        "artCell": 12,
+        "artGlow": 0,
+        "artBackdrop": "blur",
+        "bloom": 35,
+        "charset": "matrix",
+        "csize": 12,
+        "acolor": "mono",
+        "aFg": "#39FF88",
+        "aBg": "#000000"
+      }
+    },
+    {
+      "id": "photoblocks",
+      "label": "Block glyphs",
+      "settings": {
+        "mode": "art",
+        "art": "blocks",
+        "artCell": 12,
+        "artGlow": 0,
+        "artBackdrop": "blur",
+        "bloom": 0
+      }
+    },
+    {
+      "id": "terminal",
+      "label": "Terminal",
+      "settings": {
+        "mode": "ascii",
+        "art": "characters",
+        "artCell": 12,
+        "artGlow": 0,
+        "artBackdrop": "blur",
+        "bloom": 20,
+        "charset": "standard",
+        "csize": 10,
+        "acolor": "mono",
+        "aFg": "#39FF88",
+        "aBg": "#021A0A",
+        "scan": 25
+      }
+    },
+    {
+      "id": "glyphmix",
+      "label": "Glyph mix",
+      "settings": {
+        "mode": "art",
+        "art": "mixed",
+        "artCell": 12,
+        "artGlow": 0,
+        "artBackdrop": "blur",
+        "bloom": 0
+      }
+    },
+    {
+      "id": "braillephoto",
+      "label": "Braille photo",
+      "settings": {
+        "mode": "art",
+        "art": "braille",
+        "artCell": 12,
+        "artGlow": 0,
+        "artBackdrop": "blur",
+        "bloom": 0
+      }
+    },
+    {
+      "id": "photoascii",
+      "label": "Photo ASCII",
+      "settings": {
+        "mode": "art",
+        "art": "characters",
+        "artCell": 12,
+        "artGlow": 0,
+        "artBackdrop": "blur",
+        "bloom": 0
+      }
+    },
+    {
+      "id": "linescreen",
+      "label": "Line screen",
+      "settings": {
+        "mode": "art",
+        "art": "lines",
+        "artCell": 12,
+        "artGlow": 0,
+        "artBackdrop": "blur",
+        "bloom": 0
+      }
+    },
+    {
+      "id": "hatchphoto",
+      "label": "Diagonal hatch",
+      "settings": {
+        "mode": "art",
+        "art": "diagonal",
+        "artCell": 12,
+        "artGlow": 0,
+        "artBackdrop": "blur",
+        "bloom": 0
+      }
+    },
+    {
+      "id": "braille",
+      "label": "Braille",
+      "settings": {
+        "mode": "ascii",
+        "art": "characters",
+        "artCell": 12,
+        "artGlow": 0,
+        "artBackdrop": "blur",
+        "bloom": 0,
+        "charset": "braille",
+        "csize": 8,
+        "acolor": "mono",
+        "aFg": "#E9E4FF",
+        "aBg": "#130537"
+      }
+    }
+  ],
+  "editorModel": {
+    "groups": [
+      "source",
+      "frame",
+      "looks",
+      "art",
+      "ascii",
+      "adjust",
+      "effects",
+      "motion"
+    ],
+    "controls": [
+      {
+        "key": "mode",
+        "group": "looks",
+        "type": "select",
+        "options": [
+          {
+            "value": "art",
+            "label": "Photo art"
+          },
+          {
+            "value": "ascii",
+            "label": "ASCII"
+          }
+        ]
+      },
+      {
+        "key": "art",
+        "group": "art",
+        "type": "select",
+        "options": [
+          {
+            "value": "characters",
+            "label": "Characters"
+          },
+          {
+            "value": "blocks",
+            "label": "Blocks"
+          },
+          {
+            "value": "mixed",
+            "label": "Mixed glyphs"
+          },
+          {
+            "value": "lines",
+            "label": "Lines"
+          },
+          {
+            "value": "diagonal",
+            "label": "Diagonal"
+          },
+          {
+            "value": "cross",
+            "label": "Cross"
+          },
+          {
+            "value": "diamond",
+            "label": "Diamond"
+          },
+          {
+            "value": "braille",
+            "label": "Braille"
+          }
+        ]
+      },
+      {
+        "key": "artCell",
+        "group": "art",
+        "type": "range",
+        "minimum": 4,
+        "maximum": 48,
+        "step": 1,
+        "unit": "px"
+      },
+      {
+        "key": "artCoverage",
+        "group": "art",
+        "type": "range",
+        "minimum": 0,
+        "maximum": 100,
+        "step": 1,
+        "unit": "%"
+      },
+      {
+        "key": "artDark",
+        "group": "art",
+        "type": "range",
+        "minimum": 0,
+        "maximum": 100,
+        "step": 1,
+        "unit": "%"
+      },
+      {
+        "key": "artContrast",
+        "group": "art",
+        "type": "range",
+        "minimum": -100,
+        "maximum": 200,
+        "step": 1
+      },
+      {
+        "key": "artBright",
+        "group": "art",
+        "type": "range",
+        "minimum": -100,
+        "maximum": 100,
+        "step": 1
+      },
+      {
+        "key": "artOpacity",
+        "group": "art",
+        "type": "range",
+        "minimum": 0,
+        "maximum": 100,
+        "step": 1,
+        "unit": "%"
+      },
+      {
+        "key": "artBlend",
+        "group": "art",
+        "type": "select",
+        "options": [
+          {
+            "value": "auto",
+            "label": "Auto"
+          },
+          {
+            "value": "source-over",
+            "label": "Normal"
+          },
+          {
+            "value": "overlay",
+            "label": "Overlay"
+          },
+          {
+            "value": "color-dodge",
+            "label": "Color dodge"
+          },
+          {
+            "value": "screen",
+            "label": "Screen"
+          },
+          {
+            "value": "lighter",
+            "label": "Add"
+          }
+        ]
+      },
+      {
+        "key": "artBackdrop",
+        "group": "art",
+        "type": "select",
+        "options": [
+          {
+            "value": "blur",
+            "label": "Blurred photo"
+          },
+          {
+            "value": "photo",
+            "label": "Photo"
+          },
+          {
+            "value": "black",
+            "label": "Black"
+          },
+          {
+            "value": "none",
+            "label": "Transparent"
+          }
+        ]
+      },
+      {
+        "key": "artBlur",
+        "group": "art",
+        "type": "range",
+        "minimum": 0,
+        "maximum": 40,
+        "step": 1,
+        "unit": "px"
+      },
+      {
+        "key": "artBackdropOpacity",
+        "group": "art",
+        "type": "range",
+        "minimum": 0,
+        "maximum": 100,
+        "step": 1,
+        "unit": "%"
+      },
+      {
+        "key": "artGlow",
+        "group": "art",
+        "type": "range",
+        "minimum": 0,
+        "maximum": 100,
+        "step": 1,
+        "unit": "%"
+      },
+      {
+        "key": "artSplit",
+        "group": "art",
+        "type": "range",
+        "minimum": 0,
+        "maximum": 10,
+        "step": 1,
+        "unit": "px"
+      },
+      {
+        "key": "artTint",
+        "group": "art",
+        "type": "color"
+      },
+      {
+        "key": "artTintAmount",
+        "group": "art",
+        "type": "range",
+        "minimum": 0,
+        "maximum": 100,
+        "step": 1,
+        "unit": "%"
+      },
+      {
+        "key": "artTintBlend",
+        "group": "art",
+        "type": "select",
+        "options": [
+          {
+            "value": "soft-light",
+            "label": "Soft light"
+          },
+          {
+            "value": "overlay",
+            "label": "Overlay"
+          },
+          {
+            "value": "multiply",
+            "label": "Multiply"
+          },
+          {
+            "value": "screen",
+            "label": "Screen"
+          },
+          {
+            "value": "color",
+            "label": "Color"
+          }
+        ]
+      },
+      {
+        "key": "crop",
+        "group": "frame",
+        "type": "select",
+        "options": [
+          {
+            "value": "orig",
+            "label": "Original"
+          },
+          {
+            "value": "sq",
+            "label": "1:1"
+          },
+          {
+            "value": "portrait",
+            "label": "4:5"
+          },
+          {
+            "value": "landscape",
+            "label": "3:2"
+          },
+          {
+            "value": "wide",
+            "label": "16:9"
+          },
+          {
+            "value": "story",
+            "label": "9:16"
+          }
+        ]
+      },
+      {
+        "key": "cropX",
+        "group": "frame",
+        "type": "range",
+        "minimum": 0,
+        "maximum": 100,
+        "step": 1,
+        "unit": "%"
+      },
+      {
+        "key": "cropY",
+        "group": "frame",
+        "type": "range",
+        "minimum": 0,
+        "maximum": 100,
+        "step": 1,
+        "unit": "%"
+      },
+      {
+        "key": "frameFit",
+        "group": "frame",
+        "type": "select",
+        "options": [
+          {
+            "value": "contain",
+            "label": "Fit"
+          },
+          {
+            "value": "cover",
+            "label": "Fill"
+          }
+        ]
+      },
+      {
+        "key": "charset",
+        "group": "ascii",
+        "type": "select",
+        "options": [
+          {
+            "value": "standard",
+            "label": "Standard"
+          },
+          {
+            "value": "detailed",
+            "label": "Detailed"
+          },
+          {
+            "value": "blocks",
+            "label": "Blocks"
+          },
+          {
+            "value": "minimal",
+            "label": "Minimal"
+          },
+          {
+            "value": "binary",
+            "label": "Binary"
+          },
+          {
+            "value": "braille",
+            "label": "Braille"
+          },
+          {
+            "value": "matrix",
+            "label": "Matrix"
+          },
+          {
+            "value": "custom",
+            "label": "Custom"
+          }
+        ]
+      },
+      {
+        "key": "custom",
+        "group": "ascii",
+        "type": "text",
+        "maxLength": 40
+      },
+      {
+        "key": "csize",
+        "group": "ascii",
+        "type": "range",
+        "minimum": 5,
+        "maximum": 24,
+        "step": 1,
+        "unit": "px"
+      },
+      {
+        "key": "aspect",
+        "group": "ascii",
+        "type": "range",
+        "minimum": 40,
+        "maximum": 100,
+        "step": 1,
+        "unit": "%"
+      },
+      {
+        "key": "edges",
+        "group": "ascii",
+        "type": "range",
+        "minimum": 0,
+        "maximum": 100,
+        "step": 1,
+        "unit": "%"
+      },
+      {
+        "key": "weight",
+        "group": "ascii",
+        "type": "select",
+        "options": [
+          {
+            "value": "400",
+            "label": "Regular"
+          },
+          {
+            "value": "600",
+            "label": "Semibold"
+          },
+          {
+            "value": "800",
+            "label": "Bold"
+          }
+        ]
+      },
+      {
+        "key": "acolor",
+        "group": "ascii",
+        "type": "select",
+        "options": [
+          {
+            "value": "mono",
+            "label": "One color"
+          },
+          {
+            "value": "original",
+            "label": "Original"
+          }
+        ]
+      },
+      {
+        "key": "aFg",
+        "group": "ascii",
+        "type": "color"
+      },
+      {
+        "key": "aBg",
+        "group": "ascii",
+        "type": "color"
+      },
+      {
+        "key": "bright",
+        "group": "adjust",
+        "type": "range",
+        "minimum": -50,
+        "maximum": 50,
+        "step": 1
+      },
+      {
+        "key": "con",
+        "group": "adjust",
+        "type": "range",
+        "minimum": -50,
+        "maximum": 60,
+        "step": 1
+      },
+      {
+        "key": "gamma",
+        "group": "adjust",
+        "type": "range",
+        "minimum": 40,
+        "maximum": 250,
+        "step": 1
+      },
+      {
+        "key": "sat",
+        "group": "adjust",
+        "type": "range",
+        "minimum": -100,
+        "maximum": 100,
+        "step": 1
+      },
+      {
+        "key": "blur",
+        "group": "adjust",
+        "type": "range",
+        "minimum": 0,
+        "maximum": 100,
+        "step": 1
+      },
+      {
+        "key": "sharpen",
+        "group": "adjust",
+        "type": "range",
+        "minimum": 0,
+        "maximum": 100,
+        "step": 1
+      },
+      {
+        "key": "invert",
+        "group": "adjust",
+        "type": "boolean"
+      },
+      {
+        "key": "scan",
+        "group": "effects",
+        "type": "range",
+        "minimum": 0,
+        "maximum": 100,
+        "step": 1,
+        "unit": "%"
+      },
+      {
+        "key": "bloom",
+        "group": "effects",
+        "type": "range",
+        "minimum": 0,
+        "maximum": 100,
+        "step": 1,
+        "unit": "%"
+      },
+      {
+        "key": "chroma",
+        "group": "effects",
+        "type": "range",
+        "minimum": 0,
+        "maximum": 100,
+        "step": 1,
+        "unit": "%"
+      },
+      {
+        "key": "vig",
+        "group": "effects",
+        "type": "range",
+        "minimum": 0,
+        "maximum": 100,
+        "step": 1,
+        "unit": "%"
+      },
+      {
+        "key": "grain",
+        "group": "effects",
+        "type": "range",
+        "minimum": 0,
+        "maximum": 100,
+        "step": 1,
+        "unit": "%"
+      },
+      {
+        "key": "crt",
+        "group": "effects",
+        "type": "range",
+        "minimum": 0,
+        "maximum": 100,
+        "step": 1,
+        "unit": "%"
+      },
+      {
+        "key": "glitch",
+        "group": "effects",
+        "type": "range",
+        "minimum": 0,
+        "maximum": 100,
+        "step": 1,
+        "unit": "%"
+      },
+      {
+        "key": "animate",
+        "group": "motion",
+        "type": "boolean"
+      },
+      {
+        "key": "speed",
+        "group": "motion",
+        "type": "range",
+        "minimum": 0,
+        "maximum": 100,
+        "step": 1,
+        "unit": "%"
+      },
+      {
+        "key": "amount",
+        "group": "motion",
+        "type": "range",
+        "minimum": 0,
+        "maximum": 100,
+        "step": 1,
+        "unit": "%"
+      }
+    ],
+    "formats": [
+      {
+        "id": "png",
+        "label": "PNG"
+      },
+      {
+        "id": "txt",
+        "label": "Text"
+      },
+      {
+        "id": "html",
+        "label": "Text HTML"
+      },
+      {
+        "id": "svg",
+        "label": "SVG"
+      },
+      {
+        "id": "json",
+        "label": "Settings JSON"
+      },
+      {
+        "id": "prompt",
+        "label": "Agent prompt"
+      }
+    ]
+  },
+  "assetSlots": [
+    {
+      "slot": "source",
+      "uses": [
+        "image",
+        "video-frame",
+        "video"
+      ],
+      "maxBytes": 20971520,
+      "acceptedExtensions": [
+        "png",
+        "jpg",
+        "jpeg",
+        "webp"
+      ]
+    }
+  ],
+  "runtimeUrl": "https://assets.uxpilot.ai/effects/09-dither-ascii-maker/0.4.1/0c90915de317e550cf22a70f7cce3b5d8761b1e018fb88cb3899aa97d0cecb1a/index.js",
+  "runtimeSha256": "0c90915de317e550cf22a70f7cce3b5d8761b1e018fb88cb3899aa97d0cecb1a"
+}
