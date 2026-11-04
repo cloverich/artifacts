@@ -151,6 +151,24 @@ Presets are sparse overrides. `presets.resolved.json` shows each one applied on 
 
 The supplied jellyfish screenshot (colour glyphs on black with glow) is **Neon glyphs** in Photo-art mode, not `ascii` mode. The glyphs visible in it (`= + x o % & # W M @`) are the only direct evidence of their `characters` ramp.
 
+## Shade priorities
+
+The owner's favourites, in build order: **Neon glyphs** (Photo art), **Neon ASCII**, **Matrix rain** and **Terminal**. Shade needs both renderers, Photo art and ASCII.
+
+The notes below come from owner-supplied screenshots of UX Pilot output, inspected 2026-11-04. The screenshots are not stored here. Each note is what the render shows, and each implication is ours.
+
+| Preset | Seen in output | Implication for Shade |
+|---|---|---|
+| Neon glyphs | About 10 glyphs, roughly sparse → dense `+ = x o % & # W M @`, in a slab-serif monospace face, all at one size. Below-cutoff cells are **empty**, so the background is pure black and subjects float. The outermost cells are sparse and thinned, not drawn as faint glyphs. Colour: dim cells cool blue/violet, bright cells warm orange → cream, peaks near white with a soft halo. | The cutoff (`artDark`) and thinning (`artCoverage`/`artUniformity`) carry the look. Model ink as photo RGB, lifted toward a luma-driven gradient (cool → warm → white) for the `signature` ink, then glow from a luma-gated pass. A short ramp is better than a long one here. |
+| Neon ASCII | Dense, **every cell drawn**: dark regions use thin glyphs (`( ) [ ] / \ \| { } ~ -`) instead of spaces. Letters `hkbdpq ZO0QLCJUYX zcvunxrjft` and `$@B%8&WM#*` appear in mid/high tones, consistent with the classic 70-character Bourke ramp. Saturated photo colour on near-black, with bloom on highlights. | `detailed` = Bourke-style ramp with no luma cutoff. Colour = photo RGB with saturation +40. The texture comes from small cells (8 px) plus colour, not glyph shape. |
+| Matrix rain | Half-width katakana plus digits (`ｱ-ﾝ`, `0-9`) and a few symbols. Single green, dark regions **blank**. Mid/bright regions are densely filled, and some glyphs read brighter or bolder. No visible column structure in a still frame. | `matrix` = katakana and digits sorted by coverage, with spaces in the low band. Add per-glyph intensity jitter seeded by `(cell, frame)`, which also drives rain or flicker motion when animated. |
+| Terminal | Not pictured. Preset: `standard` ramp, 10 px, `#39FF88` on `#021A0A`, scanlines 25, bloom 20. | Same ASCII path as Matrix rain, with a Latin ramp and the scanline/bloom uber-shader. |
+
+The two renderers share everything up to cell reduction. They differ in three ways:
+
+- **ASCII:** a ramp maps luma to a glyph, every cell is drawn, and there is a single ink or photo colour.
+- **Photo art:** a luma cutoff plus thinning decides which cells are drawn, ink comes from a gradient map or the photo, and the glyph layer is composited over a backdrop with glow.
+
 ## Clean-room definitions for Shade (ours)
 
 **Ramps.** Derive the order rather than hand-tune it. At atlas build time, rasterise each candidate glyph per (font, weight, cell size) and sort by ink coverage. Then remap the coverages to [0,1], so the ramp is linear in *rendered* density for that exact font. Suggested candidate sets:
