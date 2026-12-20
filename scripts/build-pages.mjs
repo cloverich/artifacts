@@ -32,6 +32,7 @@ for (const path of [
   'soundscape/dist/soundscape.html',
   'steward-dashboard/dist/steward.html',
   'signal-press/index.html', 'signal-press/specimen.svg',
+  'shuttercount/index.html',
   'validate_opml/README.md',
   ...studies.flatMap(study => [`notes/${study.slug}.html`, `notes/${study.slug}.md`]),
 ]) {

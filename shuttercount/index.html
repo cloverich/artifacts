@@ -1,0 +1,993 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Local, zero-upload Sony shutter count reader for ARW, JPEG, and HIF files. Decodes Sony MakerNote Tag 0x9050 directly in your browser.">
+  <title>Sony Shutter Count — Local Reader</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --paper: #f7f6f0;
+      --surface: #efeee6;
+      --ink: #222423;
+      --muted: #60635f;
+      --rule: #d4d6d1;
+      --accent: #252dcc;
+      --accent-soft: #e6e7fb;
+      --ok: #1b6b3a;
+      --ok-soft: #e2f2e7;
+      --warn: #8c4a00;
+      --warn-soft: #f9ecdb;
+      --err: #a12020;
+      --err-soft: #fbe5e5;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --paper: #141720;
+        --surface: #1b202d;
+        --ink: #eae9e2;
+        --muted: #a6acb9;
+        --rule: #32394b;
+        --accent: #a6afff;
+        --accent-soft: #232946;
+        --ok: #7ed89c;
+        --ok-soft: #1b3124;
+        --warn: #f0b86e;
+        --warn-soft: #332717;
+        --err: #f28f8f;
+        --err-soft: #3a1f22;
+      }
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --paper: #141720;
+      --surface: #1b202d;
+      --ink: #eae9e2;
+      --muted: #a6acb9;
+      --rule: #32394b;
+      --accent: #a6afff;
+      --accent-soft: #232946;
+      --ok: #7ed89c;
+      --ok-soft: #1b3124;
+      --warn: #f0b86e;
+      --warn-soft: #332717;
+      --err: #f28f8f;
+      --err-soft: #3a1f22;
+    }
+    :root[data-theme="light"] { color-scheme: light; }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0 auto;
+      max-width: 860px;
+      padding: 32px 24px 56px;
+      font-family: var(--sans);
+      color: var(--ink);
+      background: var(--paper);
+      line-height: 1.55;
+    }
+    a { color: var(--accent); text-underline-offset: 3px; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+    .topline {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+      font: 0.72rem/1 var(--mono);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .topline a { color: var(--muted); text-decoration: none; }
+    .topline a:hover { color: var(--accent); text-decoration: underline; }
+    .theme { display: flex; align-items: center; gap: 6px; }
+    select {
+      font: inherit;
+      letter-spacing: 0;
+      text-transform: none;
+      color: var(--ink);
+      background: var(--paper);
+      border: 1px solid var(--rule);
+      padding: 4px 6px;
+    }
+
+    header { margin-bottom: 24px; }
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(2rem, 5vw, 2.85rem);
+      letter-spacing: -0.04em;
+      line-height: 1.05;
+      font-weight: 680;
+    }
+    .subtitle {
+      margin: 0;
+      max-width: 62ch;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .dropzone {
+      position: relative;
+      border: 1.5px dashed var(--rule);
+      background: var(--surface);
+      padding: 34px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 140ms ease, background-color 140ms ease;
+    }
+    .dropzone:hover,
+    .dropzone.is-dragover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .dropzone input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+    .drop-title {
+      font-size: 1.05rem;
+      font-weight: 620;
+      margin: 0 0 6px;
+    }
+    .drop-meta {
+      margin: 0;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+    .drop-badges {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 14px;
+      font: 0.72rem/1 var(--mono);
+      color: var(--muted);
+    }
+    .drop-badges span {
+      border: 1px solid var(--rule);
+      background: var(--paper);
+      padding: 4px 8px;
+    }
+
+    .results {
+      margin-top: 24px;
+      display: grid;
+      gap: 18px;
+    }
+    .card {
+      border: 1px solid var(--rule);
+      background: var(--paper);
+    }
+    .card.is-error {
+      border-color: var(--err);
+      background: var(--err-soft);
+      padding: 18px 20px;
+    }
+    .card.is-error h2 {
+      margin: 0 0 6px;
+      font-size: 1rem;
+      color: var(--err);
+    }
+    .card.is-error p {
+      margin: 0;
+      font-size: 0.9rem;
+    }
+
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      padding: 12px 20px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--rule);
+      font: 0.76rem/1.4 var(--mono);
+      color: var(--muted);
+    }
+    .card-head strong { color: var(--ink); font-weight: 600; }
+
+    .hero {
+      padding: 22px 20px 20px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 16px 24px;
+      align-items: end;
+    }
+    .count-label {
+      font: 0.72rem/1 var(--mono);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .count-value {
+      font: 700 clamp(2.4rem, 7vw, 3.6rem)/0.98 var(--mono);
+      letter-spacing: -0.04em;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+    .camera-block {
+      text-align: right;
+      font-size: 0.9rem;
+    }
+    .camera-model {
+      font-weight: 650;
+      font-size: 1.05rem;
+    }
+    .camera-sub {
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-family: var(--mono);
+    }
+
+    .gauge-wrap {
+      padding: 0 20px 18px;
+    }
+    .gauge-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      font: 0.75rem/1.4 var(--mono);
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .gauge-track {
+      height: 8px;
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      overflow: hidden;
+    }
+    .gauge-fill {
+      height: 100%;
+      background: var(--accent);
+      width: 0;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      border-top: 1px solid var(--rule);
+    }
+    .meta-cell {
+      padding: 12px 20px;
+      border-right: 1px solid var(--rule);
+      border-bottom: 1px solid var(--rule);
+    }
+    .meta-cell dt {
+      font: 0.68rem/1 var(--mono);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 0 0 4px;
+    }
+    .meta-cell dd {
+      margin: 0;
+      font-size: 0.88rem;
+      word-break: break-word;
+    }
+
+    details.inspector {
+      border-top: 1px solid var(--rule);
+    }
+    details.inspector summary {
+      padding: 12px 20px;
+      cursor: pointer;
+      font: 0.78rem/1.4 var(--mono);
+      color: var(--accent);
+      user-select: none;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    details.inspector summary::-webkit-details-marker { display: none; }
+    details.inspector summary::after {
+      content: "+";
+      font-weight: 700;
+    }
+    details.inspector[open] summary::after { content: "−"; }
+    .inspector-body {
+      padding: 0 20px 20px;
+      font-size: 0.85rem;
+    }
+
+    .pipeline {
+      display: grid;
+      gap: 8px;
+      margin: 0 0 16px;
+      padding: 0;
+      list-style: none;
+    }
+    .pipeline li {
+      display: grid;
+      grid-template-columns: 24px minmax(0, 1fr);
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      font-family: var(--mono);
+      font-size: 0.76rem;
+    }
+    .step-num { color: var(--accent); font-weight: 700; }
+    .byte-eq {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-top: 5px;
+    }
+    .pill {
+      display: inline-block;
+      padding: 2px 6px;
+      border: 1px solid var(--rule);
+      background: var(--paper);
+      font-family: var(--mono);
+      font-size: 0.75rem;
+    }
+    .pill.is-accent {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--ink);
+      font-weight: 650;
+    }
+    .pill.is-ok {
+      border-color: var(--ok);
+      background: var(--ok-soft);
+      color: var(--ok);
+    }
+    .pill.is-warn {
+      border-color: var(--warn);
+      background: var(--warn-soft);
+      color: var(--warn);
+    }
+
+    .hex-dump {
+      margin: 10px 0 0;
+      padding: 12px;
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      overflow-x: auto;
+      font: 0.74rem/1.6 var(--mono);
+      white-space: pre;
+    }
+    .hex-hi {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+      padding: 0 2px;
+    }
+    .hex-echo {
+      background: var(--ok-soft);
+      color: var(--ok);
+      font-weight: 700;
+      padding: 0 2px;
+    }
+
+    .explainer {
+      margin-top: 34px;
+      padding-top: 20px;
+      border-top: 1px solid var(--rule);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 20px;
+      font-size: 0.87rem;
+      color: var(--muted);
+    }
+    .explainer h2 {
+      margin: 0 0 6px;
+      font-size: 0.92rem;
+      color: var(--ink);
+    }
+    .explainer p { margin: 0 0 8px; }
+    .explainer code {
+      font-family: var(--mono);
+      font-size: 0.82em;
+      background: var(--surface);
+      padding: 1px 4px;
+    }
+
+    .actions {
+      margin-top: 12px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+    button.ghost {
+      font: 0.74rem/1 var(--mono);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      background: transparent;
+      border: 1px solid var(--rule);
+      padding: 6px 10px;
+      cursor: pointer;
+    }
+    button.ghost:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    @media (max-width: 600px) {
+      body { padding: 22px 16px 40px; }
+      .hero { grid-template-columns: 1fr; }
+      .camera-block { text-align: left; }
+    }
+  </style>
+</head>
+<body>
+  <div class="topline">
+    <a href="../index.html">← Artifacts</a>
+    <label class="theme">
+      <span>Appearance</span>
+      <select id="theme" aria-label="Appearance">
+        <option value="system">System</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
+    </label>
+  </div>
+
+  <header>
+    <h1>Sony Shutter Count</h1>
+    <p class="subtitle">Drop an unedited Sony <code>.ARW</code>, <code>.JPG</code>, or <code>.HIF</code> file straight off the camera. Everything is parsed locally in your browser — nothing is uploaded, and only the first 4&nbsp;MiB of metadata is read.</p>
+  </header>
+
+  <main>
+    <div class="dropzone" id="dropzone">
+      <input id="file-input" type="file" multiple accept=".arw,.ARW,.jpg,.jpeg,.JPG,.JPEG,.hif,.heif,.HIF,.HEIF,image/jpeg,image/heif">
+      <p class="drop-title">Drop Sony photo export here, or click to choose</p>
+      <p class="drop-meta">Supports multiple files at once so you can compare before &amp; after shots.</p>
+      <div class="drop-badges" aria-hidden="true">
+        <span>ARW / TIFF</span>
+        <span>SOOC JPEG</span>
+        <span>10-bit HIF</span>
+        <span>0 bytes uploaded</span>
+      </div>
+    </div>
+
+    <div class="actions" id="actions" hidden>
+      <button type="button" class="ghost" id="clear-btn">Clear results</button>
+    </div>
+
+    <section class="results" id="results" aria-live="polite"></section>
+
+    <section class="explainer" aria-label="Technical background">
+      <div>
+        <h2>Why do you have to do this?</h2>
+        <p>Your camera already maintains an exact 32-bit shutter odometer in NVRAM — it just refuses to show it in any menu. Instead, Sony writes it into MakerNote Tag <code>0x9050</code> on every mechanical or EFCS exposure, scrambled with a keyless cubic substitution cipher.</p>
+        <p>Exporting through Lightroom or Photos usually strips MakerNotes, so only straight-out-of-camera files keep the counter.</p>
+      </div>
+      <div>
+        <h2>The cipher (seriously)</h2>
+        <p>For every byte <code>b &lt; 249</code> in Tag <code>0x9050</code>, Sony encodes with <code>b<sup>55</sup> mod 249</code> and decoders reverse it with <code>b<sup>3</sup> mod 249</code> (since <code>φ(249) = 164</code> and <code>3 × 55 ≡ 1 mod 164</code>). Bytes <code>249..255</code> are untouched.</p>
+        <p>Depending on camera generation (<code>Tag9050a/b/c/d</code>), the count sits at offset <code>0x0032</code>, <code>0x003a</code>, or <code>0x000a</code> as a little-endian <code>uint32</code>.</p>
+      </div>
+      <div>
+        <h2>Caveats &amp; CLI</h2>
+        <p>Pure <strong>Silent / Electronic Shutter</strong> shots do not move the physical shutter curtain and generally do not increment the mechanical counter. Take one test frame with mechanical or EFCS shutter enabled for an up-to-date reading.</p>
+        <p>Prefer the terminal? Run <code>go run ./shuttercount photo.ARW</code> from this repo.</p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // --- Sony MakerNote Tag 0x9050 Parser (pure ES module-free JS, works from file://) ---
+    const SONY_DECRYPT_LUT = new Uint8Array(256);
+    for (let i = 0; i < 256; i++) {
+      SONY_DECRYPT_LUT[i] = i < 249 ? (i * i * i) % 249 : i;
+    }
+
+    const LAYOUT_9050A = { name: 'Tag9050a', primary: 0x0032, echoes: [] };
+    const LAYOUT_9050B = { name: 'Tag9050b', primary: 0x003a, echoes: [0x0050, 0x019f] };
+    const LAYOUT_9050C = { name: 'Tag9050c', primary: 0x003a, echoes: [0x0050] };
+    const LAYOUT_9050D = { name: 'Tag9050d', primary: 0x000a, echoes: [] };
+
+    const MODEL_LAYOUTS = {
+      'NEX-3': LAYOUT_9050A, 'NEX-3N': LAYOUT_9050A, 'NEX-5': LAYOUT_9050A, 'NEX-5N': LAYOUT_9050A,
+      'NEX-5R': LAYOUT_9050A, 'NEX-5T': LAYOUT_9050A, 'NEX-6': LAYOUT_9050A, 'NEX-7': LAYOUT_9050A,
+      'NEX-C3': LAYOUT_9050A, 'NEX-F3': LAYOUT_9050A,
+      'ILCE-3000': LAYOUT_9050A, 'ILCE-3500': LAYOUT_9050A, 'ILCE-5000': LAYOUT_9050A,
+      'ILCE-5100': LAYOUT_9050A, 'ILCE-6000': LAYOUT_9050A,
+      'ILCE-7': LAYOUT_9050A, 'ILCE-7M2': LAYOUT_9050A, 'ILCE-7R': LAYOUT_9050A, 'ILCE-7S': LAYOUT_9050A,
+      'ILCA-68': LAYOUT_9050A, 'ILCA-77M2': LAYOUT_9050A,
+      'SLT-A33': LAYOUT_9050A, 'SLT-A35': LAYOUT_9050A, 'SLT-A37': LAYOUT_9050A,
+      'SLT-A55V': LAYOUT_9050A, 'SLT-A57': LAYOUT_9050A, 'SLT-A58': LAYOUT_9050A,
+      'SLT-A65V': LAYOUT_9050A, 'SLT-A77V': LAYOUT_9050A, 'SLT-A99V': LAYOUT_9050A,
+
+      'ILCE-6100': LAYOUT_9050B, 'ILCE-6300': LAYOUT_9050B, 'ILCE-6400': LAYOUT_9050B,
+      'ILCE-6500': LAYOUT_9050B, 'ILCE-6600': LAYOUT_9050B,
+      'ILCE-7C': LAYOUT_9050B, 'ILCE-7M3': LAYOUT_9050B,
+      'ILCE-7RM2': LAYOUT_9050B, 'ILCE-7RM3': LAYOUT_9050B, 'ILCE-7RM3A': LAYOUT_9050B,
+      'ILCE-7RM4': LAYOUT_9050B, 'ILCE-7RM4A': LAYOUT_9050B, 'ILCE-7SM2': LAYOUT_9050B,
+      'ILCE-9': LAYOUT_9050B, 'ILCE-9M2': LAYOUT_9050B, 'ILCA-99M2': LAYOUT_9050B,
+      'ZV-E10': LAYOUT_9050B, 'DSC-RX1RM2': LAYOUT_9050B,
+
+      'ILCE-1': LAYOUT_9050C, 'ILCE-7M4': LAYOUT_9050C, 'ILCE-7RM5': LAYOUT_9050C,
+      'ILCE-7SM3': LAYOUT_9050C, 'ILME-FX3': LAYOUT_9050C, 'ILME-FX30': LAYOUT_9050C,
+
+      'ILCE-6700': LAYOUT_9050D, 'ILCE-7CM2': LAYOUT_9050D, 'ILCE-7CR': LAYOUT_9050D,
+      'ILCE-9M3': LAYOUT_9050D, 'ILCE-1M2': LAYOUT_9050D, 'ZV-E1': LAYOUT_9050D, 'ZV-E10M2': LAYOUT_9050D,
+    };
+
+    const RATED_LIFE = {
+      'ILCE-6000': 100000, 'ILCE-6100': 200000, 'ILCE-6300': 200000,
+      'ILCE-6400': 200000, 'ILCE-6500': 200000, 'ILCE-6600': 200000, 'ILCE-6700': 200000,
+      'ILCE-7': 200000, 'ILCE-7M2': 200000, 'ILCE-7M3': 200000, 'ILCE-7M4': 200000,
+      'ILCE-7C': 200000, 'ILCE-7CM2': 200000, 'ILCE-7CR': 200000,
+      'ILCE-7RM2': 500000, 'ILCE-7RM3': 500000, 'ILCE-7RM3A': 500000,
+      'ILCE-7RM4': 500000, 'ILCE-7RM4A': 500000, 'ILCE-7RM5': 500000,
+      'ILCE-7SM2': 500000, 'ILCE-7SM3': 500000,
+      'ILCE-9': 500000, 'ILCE-9M2': 500000, 'ILCE-1': 500000, 'ILCE-1M2': 500000,
+    };
+
+    function matchesBytes(u8, offset, ascii) {
+      if (offset < 0 || offset + ascii.length > u8.length) return false;
+      for (let i = 0; i < ascii.length; i++) {
+        if (u8[offset + i] !== ascii.charCodeAt(i)) return false;
+      }
+      return true;
+    }
+
+    function findTIFF(u8) {
+      if (u8.length < 12) throw new Error('File is too small to contain EXIF metadata.');
+      // ARW / TIFF
+      if ((u8[0] === 0x49 && u8[1] === 0x49 && u8[2] === 0x2a && u8[3] === 0x00) ||
+          (u8[0] === 0x4d && u8[1] === 0x4d && u8[2] === 0x00 && u8[3] === 0x2a)) {
+        return { tiffBase: 0, container: 'ARW / TIFF' };
+      }
+      // JPEG
+      if (u8[0] === 0xff && u8[1] === 0xd8) {
+        const view = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+        let pos = 2;
+        while (pos + 4 <= u8.length) {
+          if (u8[pos] !== 0xff) break;
+          while (pos < u8.length && u8[pos] === 0xff) pos++;
+          if (pos >= u8.length) break;
+          const marker = u8[pos++];
+          if (marker === 0xd9 || marker === 0xda) break;
+          if (pos + 2 > u8.length) break;
+          const segLen = view.getUint16(pos, false);
+          if (segLen < 2 || pos + segLen > u8.length) break;
+          if (marker === 0xe1 && segLen > 16 && matchesBytes(u8, pos + 2, 'Exif\0\0')) {
+            return { tiffBase: pos + 8, container: 'JPEG' };
+          }
+          pos += segLen;
+        }
+        throw new Error('JPEG does not contain an EXIF APP1 header.');
+      }
+      // HEIF / Sony HIF
+      if (matchesBytes(u8, 4, 'ftyp')) {
+        for (let i = 12; i < u8.length - 14; i++) {
+          if (u8[i] === 0x45 && matchesBytes(u8, i, 'Exif\0\0')) {
+            const cand = i + 6;
+            if ((u8[cand] === 0x49 && u8[cand + 1] === 0x49 && u8[cand + 2] === 0x2a && u8[cand + 3] === 0x00) ||
+                (u8[cand] === 0x4d && u8[cand + 1] === 0x4d && u8[cand + 2] === 0x00 && u8[cand + 3] === 0x2a)) {
+              return { tiffBase: cand, container: 'HIF / HEIF' };
+            }
+          }
+        }
+        throw new Error('HEIF/HIF file has no embedded EXIF TIFF header in the first 4 MiB.');
+      }
+      throw new Error('Unsupported file format — drop an unedited Sony .ARW, .JPG, or .HIF file.');
+    }
+
+    function readIFD(view, le, offset) {
+      if (offset < 0 || offset + 2 > view.byteLength) {
+        throw new Error(`IFD offset ${offset} is out of bounds.`);
+      }
+      const count = view.getUint16(offset, le);
+      if (count === 0 || count > 2048 || offset + 2 + count * 12 > view.byteLength) {
+        throw new Error(`Invalid IFD entry count (${count}) at offset ${offset}.`);
+      }
+      const entries = new Map();
+      for (let i = 0; i < count; i++) {
+        const off = offset + 2 + i * 12;
+        const tag = view.getUint16(off, le);
+        entries.set(tag, {
+          tag,
+          type: view.getUint16(off + 2, le),
+          count: view.getUint32(off + 4, le),
+          valOrOff: view.getUint32(off + 8, le),
+          valField: off + 8,
+        });
+      }
+      return entries;
+    }
+
+    function readASCII(u8, entry) {
+      if (!entry || !entry.count) return '';
+      const start = entry.count <= 4 ? entry.valField : entry.valOrOff;
+      const end = start + entry.count;
+      if (start < 0 || end > u8.length) return '';
+      let out = '';
+      for (let i = start; i < end; i++) {
+        if (u8[i] === 0) break;
+        out += String.fromCharCode(u8[i]);
+      }
+      return out.trim();
+    }
+
+    function readUint(view, le, entry) {
+      if (!entry || !entry.count) return null;
+      if (entry.type === 3) return view.getUint16(entry.valField, le);
+      if (entry.type === 4) return view.getUint32(entry.valField, le);
+      return null;
+    }
+
+    function readRational(view, le, entry) {
+      if (!entry || entry.type !== 5 || !entry.count) return null;
+      const off = entry.valOrOff;
+      if (off < 0 || off + 8 > view.byteLength) return null;
+      const num = view.getUint32(off, le);
+      const den = view.getUint32(off + 4, le);
+      if (!den) return null;
+      return [num, den];
+    }
+
+    function formatExposure(rat) {
+      if (!rat) return '';
+      const [num, den] = rat;
+      if (num === 0) return '0s';
+      if (num < den && den % num === 0) return `1/${den / num}s`;
+      const sec = num / den;
+      return sec < 1 ? `1/${Math.round(1 / sec)}s` : `${sec.toFixed(1)}s`;
+    }
+
+    function readU32LE(u8, off) {
+      return (u8[off] | (u8[off + 1] << 8) | (u8[off + 2] << 16) | (u8[off + 3] << 24)) >>> 0;
+    }
+
+    function guessLayout(dec) {
+      if (dec.length >= 0x54) {
+        const a = readU32LE(dec, 0x3a);
+        const b = readU32LE(dec, 0x50);
+        if (a > 0 && a === b) return { name: 'Tag9050b (inferred)', primary: 0x003a, echoes: [0x0050, 0x019f] };
+        if (a > 0 && a < 5000000) return { name: 'Tag9050b/c (inferred)', primary: 0x003a, echoes: [] };
+      }
+      if (dec.length >= 0x36) {
+        const v = readU32LE(dec, 0x32);
+        if (v > 0 && v < 5000000) return { name: 'Tag9050a (inferred)', primary: 0x0032, echoes: [] };
+      }
+      if (dec.length >= 0x0e) {
+        const v = readU32LE(dec, 0x0a);
+        if (v > 0 && v < 5000000) return { name: 'Tag9050d (inferred)', primary: 0x000a, echoes: [] };
+      }
+      return { name: 'Tag9050b (fallback)', primary: 0x003a, echoes: [] };
+    }
+
+    function parseSonyShutterCount(buffer) {
+      const full = new Uint8Array(buffer);
+      const { tiffBase, container } = findTIFF(full);
+      const tiff = full.subarray(tiffBase);
+      if (tiff.length < 8) throw new Error('Truncated TIFF header.');
+
+      let le;
+      if (tiff[0] === 0x49 && tiff[1] === 0x49) le = true;
+      else if (tiff[0] === 0x4d && tiff[1] === 0x4d) le = false;
+      else throw new Error('Invalid TIFF byte-order marker.');
+
+      const view = new DataView(tiff.buffer, tiff.byteOffset, tiff.byteLength);
+      if (view.getUint16(2, le) !== 42) throw new Error('Invalid TIFF magic number.');
+
+      const ifd0 = readIFD(view, le, view.getUint32(4, le));
+      const make = readASCII(tiff, ifd0.get(0x010f));
+      const model = readASCII(tiff, ifd0.get(0x0110));
+      const software = readASCII(tiff, ifd0.get(0x0131));
+
+      const exifPtr = ifd0.get(0x8769);
+      if (!exifPtr) throw new Error('Missing ExifIFD (0x8769) — metadata may have been stripped.');
+      const exif = readIFD(view, le, exifPtr.valOrOff);
+
+      const dateTimeOriginal = readASCII(tiff, exif.get(0x9003)) || readASCII(tiff, ifd0.get(0x0132));
+      const lensModel = readASCII(tiff, exif.get(0xa434));
+      const exposureTime = formatExposure(readRational(view, le, exif.get(0x829a)));
+      const fRat = readRational(view, le, exif.get(0x829d));
+      const fNumber = fRat ? `f/${(fRat[0] / fRat[1]).toFixed(1)}` : '';
+      const iso = readUint(view, le, exif.get(0x8827));
+      const flRat = readRational(view, le, exif.get(0x920a));
+      const fl35 = readUint(view, le, exif.get(0xa405));
+      let focalLength = flRat ? `${(flRat[0] / flRat[1]).toFixed(1)}mm` : '';
+      if (focalLength && fl35) focalLength += ` (${fl35}mm eq.)`;
+
+      const mnEntry = exif.get(0x927c);
+      if (!mnEntry) {
+        throw new Error('Missing MakerNote (0x927c). Photo editors like Lightroom and Apple Photos strip Sony MakerNotes on export — use an original file straight off the SD card.');
+      }
+      const mnOff = mnEntry.valOrOff;
+      if (mnOff < 0 || mnOff + 12 > tiff.length) throw new Error('MakerNote offset out of bounds.');
+
+      let mnIFDOff = mnOff;
+      if (matchesBytes(tiff, mnOff, 'SONY DSC \0\0\0') || matchesBytes(tiff, mnOff, 'SONY CAM \0\0\0')) {
+        mnIFDOff += 12;
+      }
+
+      const mnIFD = readIFD(view, le, mnIFDOff);
+      const efcsVal = readUint(view, le, mnIFD.get(0x201a));
+      const efcs = efcsVal === 1 ? 'On' : efcsVal === 0 ? 'Off' : '';
+
+      const tag9050 = mnIFD.get(0x9050);
+      if (!tag9050) {
+        const who = make && model ? `${make} ${model}` : 'this camera';
+        throw new Error(`Missing Sony Tag 0x9050 in MakerNote (${who}). Either this is not a Sony Alpha/NEX file, or the MakerNote was rewritten.`);
+      }
+
+      let rawOff = tag9050.valOrOff;
+      const rawLen = tag9050.count;
+      if (rawOff < 0 || rawLen <= 0 || rawOff + rawLen > tiff.length) {
+        const altOff = mnOff + rawOff;
+        if (altOff >= 0 && altOff + rawLen <= tiff.length) rawOff = altOff;
+        else throw new Error('Sony Tag 0x9050 data range is out of bounds.');
+      }
+
+      const raw = tiff.slice(rawOff, rawOff + rawLen);
+      const dec = new Uint8Array(rawLen);
+      for (let i = 0; i < rawLen; i++) dec[i] = SONY_DECRYPT_LUT[raw[i]];
+
+      const layout = MODEL_LAYOUTS[model] || guessLayout(dec);
+      if (layout.primary + 4 > dec.length) {
+        throw new Error(`Tag 0x9050 (${dec.length} bytes) is shorter than expected for ${layout.name} offset 0x${layout.primary.toString(16)}.`);
+      }
+
+      const shutterCount = readU32LE(dec, layout.primary);
+      const echoes = layout.echoes
+        .filter((off) => off + 4 <= dec.length)
+        .map((off, idx) => ({
+          offset: off,
+          offsetHex: '0x' + off.toString(16).padStart(4, '0'),
+          label: `ShutterCount${idx + 2}`,
+          value: readU32LE(dec, off),
+        }));
+
+      return {
+        container,
+        tiffBase,
+        makerNoteOffset: tiffBase + mnOff,
+        make,
+        model,
+        software,
+        dateTimeOriginal,
+        lensModel,
+        exposureTime,
+        fNumber,
+        iso,
+        focalLength,
+        efcs,
+        layout,
+        tag9050FileOffset: tiffBase + rawOff,
+        tag9050Length: rawLen,
+        shutterCount,
+        ratedShutterLife: RATED_LIFE[model] || 0,
+        echoes,
+        rawTag9050: raw,
+        decTag9050: dec,
+      };
+    }
+
+    // --- UI Rendering ---
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('file-input');
+    const resultsEl = document.getElementById('results');
+    const actionsEl = document.getElementById('actions');
+    const clearBtn = document.getElementById('clear-btn');
+    const themeSelect = document.getElementById('theme');
+
+    themeSelect.addEventListener('change', (e) => {
+      if (e.target.value === 'system') delete document.documentElement.dataset.theme;
+      else document.documentElement.dataset.theme = e.target.value;
+    });
+
+    function esc(str) {
+      return String(str).replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    function hexBytes(arr, start, len) {
+      const parts = [];
+      for (let i = start; i < start + len && i < arr.length; i++) {
+        parts.push(arr[i].toString(16).padStart(2, '0'));
+      }
+      return parts.join(' ');
+    }
+
+    function formatBytes(n) {
+      if (n >= 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} MiB`;
+      if (n >= 1024) return `${(n / 1024).toFixed(1)} KiB`;
+      return `${n} B`;
+    }
+
+    function renderHexPreview(dec, primaryOff, echoOffs) {
+      // Show rows covering 0x0000..0x0060 plus any echo region (e.g. 0x0190..0x01b0)
+      const echoSet = new Set();
+      for (const off of echoOffs) {
+        for (let k = 0; k < 4; k++) echoSet.add(off + k);
+      }
+      const primarySet = new Set([primaryOff, primaryOff + 1, primaryOff + 2, primaryOff + 3]);
+
+      const ranges = [[0, Math.min(dec.length, 0x0060)]];
+      for (const off of echoOffs) {
+        const rowStart = off & ~0x0f;
+        const rowEnd = Math.min(dec.length, rowStart + 0x20);
+        const last = ranges[ranges.length - 1];
+        if (rowStart <= last[1]) last[1] = Math.max(last[1], rowEnd);
+        else ranges.push([rowStart, rowEnd]);
+      }
+
+      const lines = [];
+      for (let r = 0; r < ranges.length; r++) {
+        if (r > 0) lines.push('  ...');
+        const [from, to] = ranges[r];
+        for (let row = from; row < to; row += 16) {
+          const addr = row.toString(16).padStart(4, '0');
+          const cols = [];
+          for (let i = row; i < Math.min(row + 16, dec.length); i++) {
+            const b = dec[i].toString(16).padStart(2, '0');
+            if (primarySet.has(i)) cols.push(`<span class="hex-hi">${b}</span>`);
+            else if (echoSet.has(i)) cols.push(`<span class="hex-echo">${b}</span>`);
+            else cols.push(b);
+          }
+          lines.push(`${addr}: ${cols.join(' ')}`);
+        }
+      }
+      return lines.join('\n');
+    }
+
+    function renderResultCard(file, res) {
+      const card = document.createElement('article');
+      card.className = 'card';
+
+      const countStr = res.shutterCount.toLocaleString('en-US');
+      const primaryHex = '0x' + res.layout.primary.toString(16).padStart(4, '0');
+      const raw4 = hexBytes(res.rawTag9050, res.layout.primary, 4);
+      const dec4 = hexBytes(res.decTag9050, res.layout.primary, 4);
+
+      const exposureBits = [
+        res.focalLength,
+        res.fNumber,
+        res.exposureTime,
+        res.iso ? `ISO ${res.iso}` : '',
+        res.efcs ? `EFCS ${res.efcs}` : '',
+      ].filter(Boolean).join(' · ');
+
+      let gaugeHtml = '';
+      if (res.ratedShutterLife > 0) {
+        const pct = (res.shutterCount / res.ratedShutterLife) * 100;
+        const clamped = Math.min(100, Math.max(0.5, pct));
+        gaugeHtml = `
+          <div class="gauge-wrap">
+            <div class="gauge-row">
+              <span>${pct.toFixed(1)}% of rated mechanical shutter life</span>
+              <span>${countStr} / ${res.ratedShutterLife.toLocaleString('en-US')}</span>
+            </div>
+            <div class="gauge-track" role="progressbar" aria-valuenow="${Math.round(pct)}" aria-valuemin="0" aria-valuemax="100">
+              <div class="gauge-fill" style="width:${clamped.toFixed(2)}%"></div>
+            </div>
+          </div>`;
+      }
+
+      const echoPills = res.echoes.map((e) => {
+        const match = e.value === res.shutterCount;
+        return `<span class="pill ${match ? 'is-ok' : 'is-warn'}">${esc(e.label)} @ ${esc(e.offsetHex)} = ${e.value.toLocaleString('en-US')}${match ? ' ✓' : ''}</span>`;
+      }).join(' ');
+
+      const hexHtml = renderHexPreview(
+        res.decTag9050,
+        res.layout.primary,
+        res.echoes.map((e) => e.offset)
+      );
+
+      card.innerHTML = `
+        <div class="card-head">
+          <span><strong>${esc(file.name)}</strong> · ${esc(formatBytes(file.size))} · ${esc(res.container)}</span>
+          <span>${esc(res.layout.name)} @ ${primaryHex}</span>
+        </div>
+        <div class="hero">
+          <div>
+            <div class="count-label">Mechanical Shutter Count</div>
+            <div class="count-value">${esc(countStr)}</div>
+          </div>
+          <div class="camera-block">
+            <div class="camera-model">${esc(res.model || 'Unknown Sony body')}</div>
+            <div class="camera-sub">${esc(res.software || res.make || '')}</div>
+          </div>
+        </div>
+        ${gaugeHtml}
+        <dl class="meta-grid">
+          <div class="meta-cell"><dt>Lens</dt><dd>${esc(res.lensModel || '—')}</dd></div>
+          <div class="meta-cell"><dt>Shot Date</dt><dd>${esc(res.dateTimeOriginal || '—')}</dd></div>
+          <div class="meta-cell"><dt>Exposure</dt><dd>${esc(exposureBits || '—')}</dd></div>
+          <div class="meta-cell"><dt>Tag 0x9050</dt><dd>Offset ${res.tag9050FileOffset.toLocaleString('en-US')} (${res.tag9050Length} B)</dd></div>
+        </dl>
+        <details class="inspector">
+          <summary>Under the hood: how Sony hid ${esc(countStr)} inside this file</summary>
+          <div class="inspector-body">
+            <ol class="pipeline">
+              <li>
+                <span class="step-num">01</span>
+                <div>Located <strong>${esc(res.container)}</strong> TIFF header at byte <code>${res.tiffBase}</code>, followed IFD0 → ExifIFD (<code>0x8769</code>) → Sony MakerNote (<code>0x927c</code>) at byte <code>${res.makerNoteOffset}</code>.</div>
+              </li>
+              <li>
+                <span class="step-num">02</span>
+                <div>Extracted encrypted Sony MakerNote Tag <code>0x9050</code> (${res.tag9050Length} bytes at file offset <code>${res.tag9050FileOffset}</code>).</div>
+              </li>
+              <li>
+                <span class="step-num">03</span>
+                <div>Applied Sony’s keyless cubic cipher <code>(b³) mod 249</code> to bytes at <code>${primaryHex}</code> (${esc(res.layout.name)}):
+                  <div class="byte-eq">
+                    <span class="pill">raw: ${esc(raw4)}</span>
+                    <span>→</span>
+                    <span class="pill">dec: ${esc(dec4)}</span>
+                    <span>→</span>
+                    <span class="pill is-accent">uint32 LE: ${esc(countStr)}</span>
+                  </div>
+                </div>
+              </li>
+              ${res.echoes.length ? `
+              <li>
+                <span class="step-num">04</span>
+                <div>Cross-checked redundant counter echoes inside Tag <code>0x9050</code>:
+                  <div class="byte-eq">${echoPills}</div>
+                </div>
+              </li>` : ''}
+            </ol>
+            <div class="count-label">Decrypted Tag 0x9050 slice (primary highlighted in blue, echoes in green)</div>
+            <pre class="hex-dump">${hexHtml}</pre>
+          </div>
+        </details>`;
+      return card;
+    }
+
+    function renderErrorCard(file, err) {
+      const card = document.createElement('article');
+      card.className = 'card is-error';
+      card.innerHTML = `
+        <h2>${esc(file.name)} — couldn’t read shutter count</h2>
+        <p>${esc(err.message || String(err))}</p>`;
+      return card;
+    }
+
+    async function handleFiles(fileList) {
+      const files = Array.from(fileList || []);
+      if (!files.length) return;
+      actionsEl.hidden = false;
+
+      const MAX_HEAD = 4 * 1024 * 1024; // EXIF + MakerNote live near the start of ARW/JPG/HIF
+      for (const file of files) {
+        try {
+          const buf = await file.slice(0, MAX_HEAD).arrayBuffer();
+          const res = parseSonyShutterCount(buf);
+          resultsEl.prepend(renderResultCard(file, res));
+        } catch (err) {
+          resultsEl.prepend(renderErrorCard(file, err));
+        }
+      }
+      fileInput.value = '';
+    }
+
+    fileInput.addEventListener('change', (e) => handleFiles(e.target.files));
+    dropzone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropzone.classList.add('is-dragover');
+    });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('is-dragover'));
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('is-dragover');
+      handleFiles(e.dataTransfer.files);
+    });
+    clearBtn.addEventListener('click', () => {
+      resultsEl.innerHTML = '';
+      actionsEl.hidden = true;
+    });
+  </script>
+</body>
+</html>

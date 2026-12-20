@@ -1,0 +1,24 @@
+# Local camera exports stay untracked (large, personal media)
+*.ARW
+*.arw
+*.JPG
+*.jpg
+*.JPEG
+*.jpeg
+*.HIF
+*.hif
+*.HEIF
+*.heif
+*.HEIC
+*.heic
+*.DNG
+*.dng
+*.TIF
+*.tif
+*.TIFF
+*.tiff
+
+# Compiled Go binaries
+/shuttercount
+*.exe
+*.test
