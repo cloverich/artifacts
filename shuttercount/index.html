@@ -438,19 +438,19 @@
 
   <header>
     <h1>Sony Shutter Count</h1>
-    <p class="subtitle">Drop an unedited Sony <code>.ARW</code>, <code>.JPG</code>, or <code>.HIF</code> file straight off the camera. Everything is parsed locally in your browser — nothing is uploaded, and only the first 4&nbsp;MiB of metadata is read.</p>
+    <p class="subtitle">Drop any full-size, unedited Sony <code>.ARW</code> (25–120+ MB), straight-out-of-camera <code>.JPG</code>, or <code>.HIF</code> file. Everything runs locally in your browser — zero bytes uploaded, and no file-size cap.</p>
   </header>
 
   <main>
     <div class="dropzone" id="dropzone">
       <input id="file-input" type="file" multiple accept=".arw,.ARW,.jpg,.jpeg,.JPG,.JPEG,.hif,.heif,.HIF,.HEIF,image/jpeg,image/heif">
       <p class="drop-title">Drop Sony photo export here, or click to choose</p>
-      <p class="drop-meta">Supports multiple files at once so you can compare before &amp; after shots.</p>
+      <p class="drop-meta">Handles full-size RAW files instantly (reads the metadata header first, falls back to full scan if needed).</p>
       <div class="drop-badges" aria-hidden="true">
-        <span>ARW / TIFF</span>
+        <span>Full-size ARW</span>
         <span>SOOC JPEG</span>
         <span>10-bit HIF</span>
-        <span>0 bytes uploaded</span>
+        <span>No size limit · 0 uploaded</span>
       </div>
     </div>
 
@@ -468,7 +468,7 @@
       </div>
       <div>
         <h2>The cipher (seriously)</h2>
-        <p>For every byte <code>b &lt; 249</code> in Tag <code>0x9050</code>, Sony encodes with <code>b<sup>55</sup> mod 249</code> and decoders reverse it with <code>b<sup>3</sup> mod 249</code> (since <code>φ(249) = 164</code> and <code>3 × 55 ≡ 1 mod 164</code>). Bytes <code>249..255</code> are untouched.</p>
+        <p>For every byte <code>p &lt; 249</code> in Tag <code>0x9050</code>, Sony encodes with <code>c = p<sup>3</sup> mod 249</code> and decoders reverse it with the inverse table <code>p = c<sup>55</sup> mod 249</code> (since <code>φ(249) = 164</code> and <code>3 × 55 ≡ 1 mod 164</code>). Bytes <code>249..255</code> are untouched.</p>
         <p>Depending on camera generation (<code>Tag9050a/b/c/d</code>), the count sits at offset <code>0x0032</code>, <code>0x003a</code>, or <code>0x000a</code> as a little-endian <code>uint32</code>.</p>
       </div>
       <div>
@@ -481,9 +481,12 @@
 
   <script>
     // --- Sony MakerNote Tag 0x9050 Parser (pure ES module-free JS, works from file://) ---
+    // Sony encrypts each byte p < 249 as c = (p^3) mod 249 (leaving 249..255 unchanged).
+    // Invert that bijection to build the decode lookup table: dec[(p^3) mod 249] = p.
     const SONY_DECRYPT_LUT = new Uint8Array(256);
     for (let i = 0; i < 256; i++) {
-      SONY_DECRYPT_LUT[i] = i < 249 ? (i * i * i) % 249 : i;
+      if (i < 249) SONY_DECRYPT_LUT[(i * i * i) % 249] = i;
+      else SONY_DECRYPT_LUT[i] = i;
     }
 
     const LAYOUT_9050A = { name: 'Tag9050a', primary: 0x0032, echoes: [] };
@@ -921,7 +924,7 @@
               </li>
               <li>
                 <span class="step-num">03</span>
-                <div>Applied Sony’s keyless cubic cipher <code>(b³) mod 249</code> to bytes at <code>${primaryHex}</code> (${esc(res.layout.name)}):
+                <div>Inverted Sony’s keyless cubic cipher <code>c = p³ mod 249</code> (inverse <code>p = c⁵⁵ mod 249</code>) at <code>${primaryHex}</code> (${esc(res.layout.name)}):
                   <div class="byte-eq">
                     <span class="pill">raw: ${esc(raw4)}</span>
                     <span>→</span>
@@ -960,11 +963,21 @@
       if (!files.length) return;
       actionsEl.hidden = false;
 
-      const MAX_HEAD = 4 * 1024 * 1024; // EXIF + MakerNote live near the start of ARW/JPG/HIF
+      // Fast path reads the first 4 MiB (where EXIF/MakerNote sit on ARW/JPG);
+      // if metadata sits deeper (e.g. trailing HIF box), fall back to reading the entire file.
+      const FAST_HEAD = 4 * 1024 * 1024;
       for (const file of files) {
         try {
-          const buf = await file.slice(0, MAX_HEAD).arrayBuffer();
-          const res = parseSonyShutterCount(buf);
+          let res;
+          if (file.size <= FAST_HEAD) {
+            res = parseSonyShutterCount(await file.arrayBuffer());
+          } else {
+            try {
+              res = parseSonyShutterCount(await file.slice(0, FAST_HEAD).arrayBuffer());
+            } catch (headErr) {
+              res = parseSonyShutterCount(await file.arrayBuffer());
+            }
+          }
           resultsEl.prepend(renderResultCard(file, res));
         } catch (err) {
           resultsEl.prepend(renderErrorCard(file, err));

@@ -10,16 +10,9 @@ func encryptByte(b byte) byte {
 	if b >= 249 {
 		return b
 	}
-	// Inverse of b^3 mod 249 is b^55 mod 249.
-	res := 1
-	base := int(b)
-	for exp := 55; exp > 0; exp >>= 1 {
-		if exp&1 == 1 {
-			res = (res * base) % 249
-		}
-		base = (base * base) % 249
-	}
-	return byte(res)
+	// Sony's actual forward cipher: c = (p^3) mod 249.
+	p := int(b)
+	return byte((p * p * p) % 249)
 }
 
 func encryptSony9050(plain []byte) []byte {
@@ -115,6 +108,14 @@ func TestSonyCipherBijection(t *testing.T) {
 			t.Fatalf("round-trip failed for 0x%02x: got 0x%02x", b, got)
 		}
 	}
+	// Regression check against known Sony Tag 0x9050 ciphertext bytes:
+	// 0x13^3 mod 249 = 0x88, 0x19^3 mod 249 = 0xbb -> little-endian 0x00001913 = 6419.
+	if got := sonyDecryptLUT[0x88]; got != 0x13 {
+		t.Fatalf("sonyDecryptLUT[0x88] = 0x%02x, want 0x13", got)
+	}
+	if got := sonyDecryptLUT[0xbb]; got != 0x19 {
+		t.Fatalf("sonyDecryptLUT[0xbb] = 0x%02x, want 0x19", got)
+	}
 }
 
 func TestParseLayoutsAndContainers(t *testing.T) {
@@ -128,7 +129,7 @@ func TestParseLayoutsAndContainers(t *testing.T) {
 		jpeg           bool
 		withSonyHeader bool
 	}{
-		{"a6400 ARW Tag9050b", "ILCE-6400", 0x003a, []int{0x0050, 0x019f}, 54842, "Tag9050b", false, false},
+		{"a6400 ARW Tag9050b", "ILCE-6400", 0x003a, []int{0x0050, 0x019f}, 6419, "Tag9050b", false, false},
 		{"a6000 JPEG Tag9050a", "ILCE-6000", 0x0032, nil, 12345, "Tag9050a", true, true},
 		{"a7M4 ARW Tag9050c", "ILCE-7M4", 0x003a, []int{0x0050}, 9876, "Tag9050c", false, false},
 		{"a6700 JPEG Tag9050d", "ILCE-6700", 0x000a, nil, 4321, "Tag9050d", true, true},

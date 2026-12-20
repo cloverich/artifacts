@@ -10,7 +10,7 @@ Sony mirrorless cameras track an exact 32-bit shutter counter internally, never 
 
 ### Browser (opens directly from disk or GitHub Pages)
 
-Open [`index.html`](index.html) in any browser and drop an unedited `.ARW`, `.JPG`, or `.HIF` file straight off the SD card. Nothing leaves your machine; only the first 4 MiB of metadata is read.
+Open [`index.html`](index.html) in any browser and drop any full-size unedited `.ARW`, `.JPG`, or `.HIF` file straight off the SD card. Nothing leaves your machine and there is no file-size cap (it reads the EXIF header slice first for speed, falling back to a full scan if metadata sits deeper in the file).
 
 ### Go CLI (zero external dependencies)
 
@@ -30,7 +30,7 @@ cd shuttercount && go test -v ./...
 
 1. Locate the TIFF header (directly at offset `0` in `.ARW`, inside `APP1` `Exif\0\0` in `.JPG`, or embedded `Exif\0\0` in `.HIF`).
 2. Follow `IFD0` → `ExifIFD` (`0x8769`) → `MakerNote` (`0x927c`) → Sony Tag `0x9050`.
-3. Decrypt each byte `b < 249` with `(b³) mod 249` (Sony encodes with `b⁵⁵ mod 249`; `3 × 55 ≡ 1 mod φ(249)`). Bytes `249..255` are left unchanged.
+3. Decrypt each byte `c < 249` using the inverse of Sony's forward cipher `c = (p³) mod 249` (equivalently `p = (c⁵⁵) mod 249`, since `3 × 55 ≡ 1 mod φ(249)`). Bytes `249..255` are left unchanged.
 4. Read the little-endian `uint32` at the model's `Tag9050` offset (per ExifTool's documented `Sony::Tag9050a/b/c/d` layouts):
    - `Tag9050a` (NEX, a6000, a7/a7II): `0x0032`
    - `Tag9050b` (a6100–a6600, a7III, a7C, a7RII–IV, a9): `0x003a` (echoed at `0x0050` and `0x019f`)

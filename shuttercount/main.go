@@ -14,13 +14,14 @@ import (
 )
 
 // sonyDecryptLUT decodes Sony MakerNote tag 0x9050 bytes.
-// Sony obfuscates bytes 0..248 with b^55 mod 249; the inverse is b^3 mod 249
-// because 249 = 3 * 83, phi(249) = 164, and 3 * 55 ≡ 1 (mod 164).
+// Sony encrypts each byte p < 249 as c = (p^3) mod 249 (leaving 249..255 unchanged).
+// Because 249 = 3 * 83, phi(249) = 164, and gcd(3, 164) = 1, the map is a bijection
+// whose inverse is lut[(p^3) mod 249] = p (equivalently c^55 mod 249).
 var sonyDecryptLUT = func() [256]byte {
 	var lut [256]byte
 	for i := 0; i < 256; i++ {
 		if i < 249 {
-			lut[i] = byte((i * i * i) % 249)
+			lut[(i*i*i)%249] = byte(i)
 		} else {
 			lut[i] = byte(i)
 		}
@@ -176,13 +177,25 @@ func parseFile(path string) (*Result, error) {
 	}
 	defer f.Close()
 
-	// Metadata lives near the start of ARW/JPEG/HIF; read up to 4 MiB to stay fast on 50 MB RAWs.
-	const maxRead = 4 << 20
-	data, err := io.ReadAll(io.LimitReader(f, maxRead))
+	// Fast path: EXIF + MakerNote usually sit in the first ~100 KiB even on 25-100 MiB RAWs.
+	const headRead = 4 << 20
+	head, err := io.ReadAll(io.LimitReader(f, headRead))
 	if err != nil {
 		return nil, err
 	}
-	res, err := ParseBytes(data)
+	res, err := ParseBytes(head)
+	if err == nil {
+		res.File = path
+		return res, nil
+	}
+
+	// Fallback: if EXIF sits deeper in the file (e.g. trailing HIF meta box), read the rest.
+	rest, readErr := io.ReadAll(f)
+	if readErr != nil || len(rest) == 0 {
+		return nil, err
+	}
+	full := append(head, rest...)
+	res, err = ParseBytes(full)
 	if err != nil {
 		return nil, err
 	}
@@ -608,7 +621,7 @@ func printResult(w io.Writer, res *Result, showHex bool) {
 			off = layout.Primary
 		}
 		if off+4 <= len(res.RawTag9050Bytes) {
-			fmt.Fprintf(w, "Cipher bytes:  0x%04x raw=% x -> (b^3 mod 249) -> dec=% x -> %d\n",
+			fmt.Fprintf(w, "Cipher bytes:  0x%04x raw=% x -> inv(p^3 mod 249) -> dec=% x -> %d\n",
 				off, res.RawTag9050Bytes[off:off+4], res.DecryptedTag9050[off:off+4], res.ShutterCount)
 		}
 	}
